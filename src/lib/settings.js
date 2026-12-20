@@ -24,6 +24,8 @@ export const DEFAULTS = {
   checkUpdates: true, // ask GitHub once a day whether a newer version is out (see lib/update.js)
   chesscomUser: '',
   lichessUser: '',
+  // Standing instructions for the coach (own API key only; Gray Hub uses the ones saved on Gray Dojo).
+  coachNotes: '',
 };
 
 /** The key the coach uses: the Gray Hub token when connected, else the person's own API key. */

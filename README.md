@@ -56,6 +56,7 @@ Analyses and coach reviews for your last 40 games are saved locally, so they reo
 
 - The API key is kept in the extension's local storage and is sent only to `api.anthropic.com`.
 - When Gray Hub is connected, the coach requests (the game report and your questions) go to `dojo.grayhub.dev`, which passes them to Claude. The connection token is kept in the extension's local storage; Disconnect in Settings revokes it.
+- Your coach instructions (Settings → Coach instructions) are kept in the extension's local storage and are sent to Claude with each coach request when you use your own API key. With Gray Hub connected, the instructions saved on your Gray Dojo account are used instead.
 - Stockfish runs locally. Only the coach step sends the moves and engine report to Claude.
 - Each coach review is one API call on your key. Follow-up questions are one call each. Pick the model in Settings.
 - Once a day the extension asks GitHub's public API for the latest release number. Nothing about you is sent, and Settings → Updates turns it off.

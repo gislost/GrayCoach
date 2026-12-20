@@ -1,5 +1,5 @@
 import { getSettings, saveSettings, coachKey, MODELS, DEPTHS } from '../lib/settings.js';
-import { verifyKey, HUB } from '../lib/coach.js';
+import { verifyKey, HUB, cleanNotes } from '../lib/coach.js';
 import { clearAllGames } from '../lib/store.js';
 import { isExtension } from '../lib/ext.js';
 import { checkForUpdate, currentVersion, setUpdateBadge } from '../lib/update.js';
@@ -31,6 +31,7 @@ function readForm() {
     checkUpdates: $('checkUpdates').checked,
     chesscomUser: $('chesscomUser').value.trim(),
     lichessUser: $('lichessUser').value.trim(),
+    coachNotes: cleanNotes($('coachNotes').value),
   };
 }
 
@@ -46,6 +47,10 @@ async function init() {
   $('chesscomUser').value = s.chesscomUser;
   $('lichessUser').value = s.lichessUser;
   $('checkUpdates').checked = s.checkUpdates !== false;
+  $('coachNotes').value = s.coachNotes || '';
+  const countNotes = () => { $('notesCount').textContent = String($('coachNotes').value.length); };
+  $('coachNotes').addEventListener('input', countNotes);
+  countNotes();
 
   let saved = JSON.stringify(readForm());
   const status = $('status');
@@ -53,7 +58,7 @@ async function init() {
     const dirty = JSON.stringify(readForm()) !== saved;
     status.textContent = dirty ? 'Unsaved changes' : '';
   };
-  document.querySelectorAll('input, select').forEach((el) => el.addEventListener('input', markDirty));
+  document.querySelectorAll('input, select, textarea').forEach((el) => el.addEventListener('input', markDirty));
   document.querySelectorAll('input[type=checkbox], select').forEach((el) => el.addEventListener('change', markDirty));
 
   $('save').addEventListener('click', async () => {
@@ -119,6 +124,7 @@ async function initHub() {
     $('hubOff').hidden = on;
     $('hubOn').hidden = !on;
     $('keyNote').textContent = on ? '(not used while Gray Hub is connected)' : '';
+    $('notesHub').hidden = !on;
     if (!on) return;
     $('hubName').textContent = s.hubUser || 'your account';
     $('hubStatus').textContent = '';

@@ -21,6 +21,7 @@
     .steps { margin: 10px 0; padding-left: 22px; display: grid; gap: 8px; }
     .steps li { padding-left: 2px; }
     #updNew { margin-bottom: 4px; }
+    #coachNotes { width: 100%; resize: vertical; font: inherit; box-sizing: border-box; }
   </style>
 </head>
 <body>
@@ -59,6 +60,17 @@
       </div>
       <label class="check"><input type="checkbox" id="autoCoach">
         <span>Get the coach review automatically when the engine finishes (one API call per game)</span></label>
+    </section>
+
+    <section class="card" id="notes">
+      <h2>Coach instructions</h2>
+      <p class="muted small" id="notesHelp">What the coach should always keep in mind: your level, the openings you're studying, how blunt to be, what to focus on. They go with every review and question.</p>
+      <p class="small" id="notesHub" hidden>Gray Hub is connected, so the coach follows the instructions saved on your Gray Dojo account instead.
+        Edit them on the Chess home page of <a href="https://dojo.grayhub.dev/" target="_blank" rel="noopener">Gray Dojo</a>. The ones below are used again if you disconnect.</p>
+      <div class="field">
+        <textarea id="coachNotes" rows="5" maxlength="1500" spellcheck="true" placeholder="e.g. I'm about 1200. I'm learning the London as White and the Caro-Kann as Black. Be blunt about blunders and focus on tactics I missed."></textarea>
+        <div class="muted small"><span id="notesCount">0</span> / 1500</div>
+      </div>
     </section>
 
     <section class="card">

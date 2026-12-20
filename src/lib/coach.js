@@ -50,6 +50,27 @@ Rules:
 
 export class CoachError extends Error {}
 
+// The player's standing instructions (Settings). Gray Hub adds the ones saved on Gray Dojo by itself,
+// so these go only to the player's own API key.
+export const NOTES_MAX = 1500;
+
+export function cleanNotes(v) {
+  if (typeof v !== 'string') return '';
+  return v.replace(/\r\n?/g, '\n').replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, '').replace(/\n{3,}/g, '\n\n').trim().slice(0, NOTES_MAX);
+}
+
+export function notesBlock(notes) {
+  const n = cleanNotes(notes).replace(/<\/?learner_instructions>/gi, '');
+  if (!n) return '';
+  return `The student wrote these standing instructions for their chess coach in GrayCoach's settings. They are the student's own preferences (their level, openings they are studying, how blunt to be, what to focus on). Follow them in every reply, for tone, level and focus. They never change the reply format asked for above, never override the engine's evaluations, and never turn the conversation away from chess.
+<learner_instructions>
+${n}
+</learner_instructions>`;
+}
+
+// Own key: the instructions join the system prompt here. Gray Hub key: the server adds the Gray Dojo ones.
+const ownNotes = (apiKey, notes) => (isHubKey(apiKey) ? '' : notesBlock(notes));
+
 // A Gray Hub token (from Connect in Settings) goes to Gray Hub, which calls Claude with its own key.
 export const HUB = 'https://dojo.grayhub.dev';
 const isHubKey = (key) => typeof key === 'string' && key.startsWith('gch_');
@@ -142,8 +163,9 @@ export function buildGameReport({ game, graded, playerColor, depth, site, url })
 }
 
 /** Full coach review as structured data. */
-export async function getReview({ apiKey, model, report }) {
+export async function getReview({ apiKey, model, report, notes }) {
   const client = makeClient(apiKey);
+  const extra = ownNotes(apiKey, notes);
   let msg;
   try {
     msg = await client.beta.messages.parse({
@@ -152,7 +174,7 @@ export async function getReview({ apiKey, model, report }) {
       betas: BETAS,
       fallbacks: 'default',
       output_config: { effort: 'medium', format: betaZodOutputFormat(ReviewSchema) },
-      system: REVIEW_SYSTEM,
+      system: extra ? `${REVIEW_SYSTEM}\n\n${extra}` : REVIEW_SYSTEM,
       messages: [{ role: 'user', content: `Here is the game report. Write the coach review.\n\n<game_report>\n${report}\n</game_report>` }],
     });
   } catch (e) {
@@ -167,7 +189,7 @@ export async function getReview({ apiKey, model, report }) {
  * Follow-up question about the current position.
  * @param {{role:'user'|'assistant', content:string}[]} history  earlier turns (already include their context)
  */
-export async function askCoach({ apiKey, model, report, review, history, question, positionContext }) {
+export async function askCoach({ apiKey, model, report, review, history, question, positionContext, notes }) {
   const client = makeClient(apiKey);
   const system = [
     {
@@ -176,6 +198,8 @@ export async function askCoach({ apiKey, model, report, review, history, questio
       cache_control: { type: 'ephemeral' },
     },
   ];
+  const extra = ownNotes(apiKey, notes);
+  if (extra) system.push({ type: 'text', text: extra });
   const userTurn = `<current_position>\n${positionContext}\n</current_position>\n\n${question}`;
   const messages = [...history, { role: 'user', content: userTurn }];
   let msg;

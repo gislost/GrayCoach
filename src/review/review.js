@@ -527,7 +527,7 @@ async function runCoach() {
   S.coachError = null;
   renderCoach();
   try {
-    const { review, model } = await getReview({ apiKey: coachKey(S.settings), model: S.settings.model, report: report() });
+    const { review, model } = await getReview({ apiKey: coachKey(S.settings), model: S.settings.model, report: report(), notes: S.settings.coachNotes });
     S.cache = { ...S.cache, coach: review, coachModel: model, coachFor: S.playerColor || null, chat: [] };
     await saveReview(S.key, S.cache);
   } catch (e) {
@@ -678,6 +678,7 @@ async function sendChat(question) {
       history,
       question,
       positionContext: positionContext(),
+      notes: S.settings.coachNotes,
     });
     pending.content = userTurn;
     chat.push({ role: 'assistant', content: text });
