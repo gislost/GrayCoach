@@ -559,7 +559,7 @@ function renderCoach() {
   if (!r) {
     if (!coachKey(s)) {
       el.innerHTML = `<h3>Coach review</h3>
-        <p>Connect your Gray Hub account or add an Anthropic API key in Settings to get a written review and tips from Claude.</p>
+        <p>Add an Anthropic API key or connect a coach server in Settings to get a written review and tips from Claude.</p>
         <button type="button" class="primary" id="coachSettings">Open settings</button>`;
       $('coachSettings').addEventListener('click', openOptions);
       return;

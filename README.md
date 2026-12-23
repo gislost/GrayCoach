@@ -18,15 +18,17 @@ A Chrome/Edge extension that reviews your **finished** chess.com and Lichess gam
 2. Open `chrome://extensions` (or `edge://extensions` in Edge).
 3. Turn on **Developer mode**.
 4. Click **Load unpacked** and pick the unzipped folder (the one with `manifest.json` in it).
-5. Pin the extension, open its **Settings** and add your chess.com and Lichess usernames. For the coach review, either press **Connect Gray Hub** to use your Gray Hub account's Claude (counts toward its daily AI limit; the admin turns on GrayCoach for your account), or paste an Anthropic API key from [console.anthropic.com](https://console.anthropic.com/settings/keys). Without either you still get the full Stockfish review.
+5. Pin the extension, open its **Settings** and add your chess.com and Lichess usernames. For the coach review, paste an Anthropic API key from [console.anthropic.com](https://console.anthropic.com/settings/keys), or, if someone runs a GrayCoach server you have an account on, type its address under **Coach server** and press **Connect**. Without either you still get the full Stockfish review.
 
 ### Updating
 
 Browsers don't update extensions loaded this way, so GrayCoach checks GitHub once a day and puts **NEW** on its toolbar icon when a newer version is out. The popup and the review page link to the steps, which are also in Settings → **Updates**:
 
-1. Download the new zip from the [latest release](https://github.com/gislost/GrayCoach/releases/latest).
-2. Unzip it and copy everything inside into your GrayCoach folder (the one you picked with **Load unpacked**), replacing the old files.
-3. Click **Reload GrayCoach** in Settings → Updates, or the reload button ↻ on the extension card. Then refresh any open chess.com or Lichess tabs.
+1. Open your GrayCoach folder (the one you picked with **Load unpacked**) and double-click **Update GrayCoach**. It downloads the newest version into that folder. Nothing else needs installing.
+2. GrayCoach reloads itself if its Settings page is open, or the next time you open it from the toolbar.
+3. Refresh any open chess.com or Lichess tabs.
+
+Not on Windows, or updating from 1.4.0 or older (they don't have the updater yet)? Download the zip from the [latest release](https://github.com/gislost/GrayCoach/releases/latest), copy everything inside into your GrayCoach folder, replacing the old files, and press the reload button ↻ on the extension card.
 
 Your settings, API key and saved reviews stay. Don't click **Remove** on the extension card: that deletes them. The daily check can be turned off in Settings → Updates.
 
@@ -55,8 +57,8 @@ Analyses and coach reviews for your last 40 games are saved locally, so they reo
 ## Privacy and cost
 
 - The API key is kept in the extension's local storage and is sent only to `api.anthropic.com`.
-- When Gray Hub is connected, the coach requests (the game report and your questions) go to `dojo.grayhub.dev`, which passes them to Claude. The connection token is kept in the extension's local storage; Disconnect in Settings revokes it.
-- Your coach instructions (Settings → Coach instructions) are kept in the extension's local storage and are sent to Claude with each coach request when you use your own API key. With Gray Hub connected, the instructions saved on your Gray Dojo account are used instead.
+- When a coach server is connected, the coach requests (the game report and your questions) go to the address you typed, which passes them to Claude. No server address is built in, and the browser asks before GrayCoach can reach it. The connection token is kept in the extension's local storage; Disconnect in Settings revokes it.
+- Your coach instructions (Settings → Coach instructions) are kept in the extension's local storage and are sent to Claude with each coach request when you use your own API key. With a coach server connected, the instructions saved in your account there are used instead.
 - Stockfish runs locally. Only the coach step sends the moves and engine report to Claude.
 - Each coach review is one API call on your key. Follow-up questions are one call each. Pick the model in Settings.
 - Once a day the extension asks GitHub's public API for the latest release number. Nothing about you is sent, and Settings → Updates turns it off.

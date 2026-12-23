@@ -14,7 +14,8 @@ export const DEPTHS = [
 
 export const DEFAULTS = {
   apiKey: '',
-  // Gray Hub account (Connect in Settings): its token is used instead of apiKey, see coachKey.
+  // Coach server (Connect in Settings, see server.js): its token is used instead of apiKey, see coachKey.
+  hubServer: '',
   hubToken: '',
   hubUser: '',
   model: 'claude-opus-5-5',
@@ -24,12 +25,13 @@ export const DEFAULTS = {
   checkUpdates: true, // ask GitHub once a day whether a newer version is out (see lib/update.js)
   chesscomUser: '',
   lichessUser: '',
-  // Standing instructions for the coach (own API key only; Gray Hub uses the ones saved on Gray Dojo).
+  // Standing instructions for the coach (own API key only; a coach server uses the ones saved there).
   coachNotes: '',
 };
 
-/** The key the coach uses: the Gray Hub token when connected, else the person's own API key. */
-export const coachKey = (s) => s.hubToken || s.apiKey;
+/** The key the coach uses: the coach server's token when connected, else the person's own API key. */
+export const connected = (s) => !!(s.hubServer && s.hubToken);
+export const coachKey = (s) => (connected(s) ? s.hubToken : s.apiKey);
 
 export async function getSettings() {
   const { settings } = await storageGet('settings');

@@ -77,6 +77,22 @@ export async function checkForUpdate({ force = false } = {}) {
   return { current, ...info, newer, dismissed: newer && updateDismissed === info.latest };
 }
 
+/**
+ * True (and GrayCoach restarts) when its folder already holds another version than the one running: the
+ * updater was run. Files of an unpacked extension are read from the folder, so the manifest there is the new one.
+ */
+export async function reloadIfUpdated() {
+  if (typeof chrome === 'undefined' || !chrome.runtime?.getManifest || !chrome.runtime.reload) return false;
+  try {
+    const { version } = await (await fetch(chrome.runtime.getURL('manifest.json'), { cache: 'no-store' })).json();
+    if (!VERSION.test(version) || compareVersions(version, chrome.runtime.getManifest().version) <= 0) return false;
+  } catch {
+    return false;
+  }
+  chrome.runtime.reload();
+  return true;
+}
+
 /** Hides the notice for this version (the Settings page still shows it). */
 export async function dismissUpdate(version) {
   await storageSet({ updateDismissed: version });

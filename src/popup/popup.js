@@ -1,7 +1,8 @@
-import { getSettings, coachKey, MODELS } from '../lib/settings.js';
+import { getSettings, coachKey, connected, MODELS } from '../lib/settings.js';
 import { getRecent } from '../lib/store.js';
 import { assetURL } from '../lib/ext.js';
-import { checkForUpdate, dismissUpdate, setUpdateBadge, UPDATE_PAGE } from '../lib/update.js';
+import { serverHost } from '../lib/server.js';
+import { reloadIfUpdated, checkForUpdate, dismissUpdate, setUpdateBadge, UPDATE_PAGE } from '../lib/update.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -39,9 +40,10 @@ async function send(msg) {
 }
 
 async function init() {
+  if (await reloadIfUpdated()) return;
   const s = await getSettings();
   const model = MODELS.find((m) => m.id === s.model)?.label.replace(/\s*\(.*\)$/, '') || s.model;
-  $('keyStatus').textContent = !coachKey(s) ? 'Engine only (connect Gray Hub or add an API key in Settings)' : s.hubToken ? `Coach: ${model} via Gray Hub` : `Coach: ${model}`;
+  $('keyStatus').textContent = !coachKey(s) ? 'Engine only (add an API key or connect a coach server in Settings)' : connected(s) ? `Coach: ${model} via ${serverHost(s.hubServer)}` : `Coach: ${model}`;
 
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   // Side panel mode: the panel must be opened during the click, so these messages go out before any await.

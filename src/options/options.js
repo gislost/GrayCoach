@@ -1,8 +1,9 @@
-import { getSettings, saveSettings, coachKey, MODELS, DEPTHS } from '../lib/settings.js';
-import { verifyKey, HUB, cleanNotes } from '../lib/coach.js';
+import { getSettings, saveSettings, coachKey, connected, MODELS, DEPTHS } from '../lib/settings.js';
+import { cleanServer, serverHost, askAccess, connect, disconnect, serverStatus } from '../lib/server.js';
+import { verifyKey, cleanNotes } from '../lib/coach.js';
 import { clearAllGames } from '../lib/store.js';
 import { isExtension } from '../lib/ext.js';
-import { checkForUpdate, currentVersion, setUpdateBadge } from '../lib/update.js';
+import { checkForUpdate, reloadIfUpdated, currentVersion, setUpdateBadge } from '../lib/update.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -115,55 +116,76 @@ async function init() {
   });
 }
 
-// The Gray Hub card: Connect opens dojo.grayhub.dev/coach-connect, which sends the token to
-// background.js; this page notices the change in storage and shows it.
+// The coach server card: the address is typed here, never built in. See lib/server.js.
 async function initHub() {
+  const out = $('hubResult');
   const render = async () => {
     const s = await getSettings();
-    const on = !!s.hubToken;
+    const on = connected(s);
     $('hubOff').hidden = on;
     $('hubOn').hidden = !on;
-    $('keyNote').textContent = on ? '(not used while Gray Hub is connected)' : '';
+    $('keyNote').textContent = on ? '(not used while a coach server is connected)' : '';
     $('notesHub').hidden = !on;
-    if (!on) return;
-    $('hubName').textContent = s.hubUser || 'your account';
-    $('hubStatus').textContent = '';
-    try {
-      const r = await fetch(`${HUB}/api/coach/status`, { headers: { 'x-api-key': s.hubToken } });
-      const d = await r.json();
-      if (!r.ok) throw new Error(d.error?.message || `Gray Hub error ${r.status}`);
-      const ai = d.ai || {};
-      $('hubStatus').textContent = !d.claude
-        ? "Gray Hub doesn't have Claude set up yet."
-        : ai.enabled === false
-          ? 'AI is turned off for this account.'
-          : ai.limit
-            ? `${ai.used} of ${ai.limit} AI uses today.`
-            : '';
-    } catch (e) {
-      $('hubStatus').textContent = e.message || String(e);
+    if (!on) {
+      $('hubServer').value = s.hubServer;
+      // Connected by a version that had the address built in.
+      if (s.hubToken && !s.hubServer) setResult(out, 'GrayCoach needs your server address now. Type it and press Connect once.');
+      return;
     }
+    $('hubHost').textContent = serverHost(s.hubServer);
+    $('hubName').textContent = s.hubUser || 'your account';
+    $('notesLink').href = s.hubServer + '/';
+    $('hubStatus').textContent = '';
+    $('hubStatus').textContent = await serverStatus(s).catch((e) => e.message || String(e));
   };
-  $('hubConnect').addEventListener('click', () => window.open(`${HUB}/coach-connect`, '_blank', 'noopener'));
+  $('hubForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!isExtension) return setResult(out, 'This only works in the installed extension.', 'err');
+    let server;
+    let access;
+    try {
+      server = cleanServer($('hubServer').value);
+      access = askAccess(server); // before any await: the browser only asks during the click
+    } catch (err) {
+      return setResult(out, err.message, 'err');
+    }
+    $('hubConnect').disabled = true;
+    setResult(out, 'Connecting…');
+    try {
+      if (!(await access)) throw new Error(`GrayCoach can't connect until you let it reach ${serverHost(server)}. Press Connect to be asked again.`);
+      await connect(server);
+      setResult(out, '');
+      await render();
+    } catch (err) {
+      setResult(out, err.message || String(err), 'err');
+      if (err.signIn) {
+        const a = document.createElement('a');
+        Object.assign(a, { href: server + '/', target: '_blank', rel: 'noopener', textContent: 'Open it' });
+        out.append(' ', a);
+      }
+    } finally {
+      $('hubConnect').disabled = false;
+    }
+  });
   $('hubDisconnect').addEventListener('click', async () => {
-    const s = await getSettings();
-    // Forget the token on Gray Hub too; if that fails it still stops working here.
-    fetch(`${HUB}/api/coach/token`, { method: 'DELETE', headers: { 'x-api-key': s.hubToken } }).catch(() => {});
-    await saveSettings({ hubToken: '', hubUser: '' });
+    await disconnect();
     render();
   });
-  if (isExtension) {
-    chrome.storage.onChanged.addListener((ch) => {
-      if (ch.settings && ch.settings.newValue?.hubToken !== ch.settings.oldValue?.hubToken) render();
-    });
-  }
   await render();
+}
+
+// While the update steps show, look every few seconds whether the updater has put the new files in.
+let watching = 0;
+function watchFolder(on) {
+  clearInterval(watching);
+  watching = on && isExtension ? setInterval(reloadIfUpdated, 3000) : 0;
 }
 
 // The Updates card: installed version, and the steps when a newer one is out.
 function renderUpdate(u) {
   const newer = !!u?.newer;
   $('updSteps').hidden = !newer;
+  watchFolder(newer);
   if (!newer) return;
   $('newVer').textContent = u.latest;
   $('relNotes').href = u.url;

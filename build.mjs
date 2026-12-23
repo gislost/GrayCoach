@@ -20,6 +20,7 @@ function copy(from, to) {
 function copyStatic() {
   copy('src/manifest.json', 'manifest.json');
   copy('LICENSE', 'LICENSE.txt');
+  for (const f of ['Update GrayCoach.cmd', 'update.ps1']) copy(path.join('src', f), f); // the Windows updater
   for (const f of ['review/review.html', 'review/review.css', 'options/options.html', 'popup/popup.html', 'ui.css']) {
     copy(path.join('src', f), f);
   }

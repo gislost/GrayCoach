@@ -29,14 +29,20 @@
     <h1>♞ GrayCoach settings</h1>
 
     <section class="card" id="hub">
-      <h2>Gray Hub account</h2>
-      <p class="muted small">Connect your Gray Hub account and the coach uses Gray Hub's Claude, so you don't need your own API key.
-        Each review or question counts toward your Gray Hub daily AI limit. The admin has to turn on GrayCoach for your account.</p>
+      <h2>Coach server</h2>
+      <p class="muted small">Optional. If someone runs a GrayCoach server you have an account on, type its address and the coach uses that server's Claude, so you don't need your own API key.
+        Reviews and questions count toward your daily limit there. Sign in on that site in this browser first.</p>
       <div id="hubOff">
-        <button type="button" class="primary" id="hubConnect">Connect Gray Hub</button>
+        <label for="hubServer">Server address</label>
+        <form class="key-row" id="hubForm">
+          <input type="text" id="hubServer" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://coach.example.com">
+          <button type="submit" class="primary" id="hubConnect">Connect</button>
+        </form>
+        <div class="muted small">The browser asks you to let GrayCoach reach that site, and only that site.</div>
+        <div id="hubResult" class="small" role="status"></div>
       </div>
       <div id="hubOn" hidden>
-        <p class="small">Connected as <b id="hubName"></b>. <span id="hubStatus" class="muted"></span></p>
+        <p class="small">Connected to <b id="hubHost"></b> as <b id="hubName"></b>. <span id="hubStatus" class="muted"></span></p>
         <button type="button" id="hubDisconnect">Disconnect</button>
       </div>
     </section>
@@ -65,8 +71,8 @@
     <section class="card" id="notes">
       <h2>Coach instructions</h2>
       <p class="muted small" id="notesHelp">What the coach should always keep in mind: your level, the openings you're studying, how blunt to be, what to focus on. They go with every review and question.</p>
-      <p class="small" id="notesHub" hidden>Gray Hub is connected, so the coach follows the instructions saved on your Gray Dojo account instead.
-        Edit them on the Chess home page of <a href="https://dojo.grayhub.dev/" target="_blank" rel="noopener">Gray Dojo</a>. The ones below are used again if you disconnect.</p>
+      <p class="small" id="notesHub" hidden>A coach server is connected, so the coach follows the instructions saved in your account on
+        <a id="notesLink" target="_blank" rel="noopener">that site</a> instead. The ones below are used again if you disconnect.</p>
       <div class="field">
         <textarea id="coachNotes" rows="5" maxlength="1500" spellcheck="true" placeholder="e.g. I'm about 1200. I'm learning the London as White and the Caro-Kann as Black. Be blunt about blunders and focus on tactics I missed."></textarea>
         <div class="muted small"><span id="notesCount">0</span> / 1500</div>
@@ -113,12 +119,19 @@
       <div id="updSteps" hidden>
         <div class="msg ok" id="updNew">GrayCoach <b id="newVer"></b> is out. <a id="relNotes" target="_blank" rel="noopener">What's new</a></div>
         <ol class="steps">
-          <li><a id="zipLink" target="_blank" rel="noopener">Download the new version</a> (a .zip file).</li>
-          <li>Unzip it and copy everything inside into your GrayCoach folder (the one you picked with "Load unpacked"), replacing the old files.</li>
-          <li id="reloadStep"><button type="button" id="reloadExt" title="Reloads GrayCoach from its folder. This page closes.">Reload GrayCoach</button>
-            <span class="muted small" id="reloadAlt">or press the reload arrow ↻ on GrayCoach in your browser's extensions page.</span></li>
+          <li>Open your GrayCoach folder (the one you picked with "Load unpacked") and double-click <b>Update GrayCoach</b>.</li>
+          <li>Keep this page open: when the new files are in, GrayCoach reloads by itself and this page closes.</li>
           <li>Refresh any chess.com or Lichess tabs you have open.</li>
         </ol>
+        <details class="small">
+          <summary>Not on Windows, or it didn't work?</summary>
+          <ol class="steps">
+            <li><a id="zipLink" target="_blank" rel="noopener">Download the new version</a> (a .zip file).</li>
+            <li>Unzip it and copy everything inside into your GrayCoach folder, replacing the old files.</li>
+            <li><button type="button" id="reloadExt" title="Reloads GrayCoach from its folder. This page closes.">Reload GrayCoach</button>
+              <span class="muted small" id="reloadAlt">or press the reload arrow ↻ on GrayCoach in your browser's extensions page.</span></li>
+          </ol>
+        </details>
         <p class="muted small">Your settings and saved reviews stay. Don't click <b>Remove</b> on the extensions page: that deletes them.</p>
       </div>
       <div class="field">

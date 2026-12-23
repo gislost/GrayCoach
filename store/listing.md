@@ -79,6 +79,7 @@ Reviews finished chess games from chess.com and Lichess: runs a local Stockfish 
 | Host `https://api.chess.com/*` | Reads the user's finished games from chess.com's public API (their latest game, or a game the page didn't provide). |
 | Host `https://lichess.org/*` | Reads the user's finished games from Lichess's public game export API. Also runs the content script that adds the "Coach review" button on Lichess game pages. |
 | Host `https://api.anthropic.com/*` | Sends the game moves and engine report to Anthropic's API with the user's own key, only when the user asks for a coach review or asks the coach a question. |
+| Optional host access | Never asked for at install. If the user types the address of a coach server they have an account on, the browser asks for access to that one site, which then handles the coach requests instead of Anthropic. |
 | Content script on `https://www.chess.com/*` | Adds the "Coach review" button to chess.com game pages and reads the finished game being viewed. It does nothing on other pages. |
 
 **Remote code:** No, I am not using remote code. (All JavaScript and the Stockfish WebAssembly engine ship inside the package.)

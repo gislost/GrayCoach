@@ -1,4 +1,5 @@
 // Claude as the coach: turns the engine report into a review, and answers follow-up questions.
+import { getSettings } from './settings.js';
 import Anthropic from '@anthropic-ai/sdk';
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
 import * as z from 'zod/v4';
@@ -50,7 +51,7 @@ Rules:
 
 export class CoachError extends Error {}
 
-// The player's standing instructions (Settings). Gray Hub adds the ones saved on Gray Dojo by itself,
+// The player's standing instructions (Settings). A coach server adds the ones saved there by itself,
 // so these go only to the player's own API key.
 export const NOTES_MAX = 1500;
 
@@ -68,16 +69,17 @@ ${n}
 </learner_instructions>`;
 }
 
-// Own key: the instructions join the system prompt here. Gray Hub key: the server adds the Gray Dojo ones.
+// Own key: the instructions join the system prompt here. Coach server token: the server adds its own.
 const ownNotes = (apiKey, notes) => (isHubKey(apiKey) ? '' : notesBlock(notes));
 
-// A Gray Hub token (from Connect in Settings) goes to Gray Hub, which calls Claude with its own key.
-export const HUB = 'https://dojo.grayhub.dev';
+// A coach server's token (from Connect in Settings) goes to that server, which calls Claude with its own key.
 const isHubKey = (key) => typeof key === 'string' && key.startsWith('gch_');
 
-function makeClient(apiKey) {
+async function makeClient(apiKey) {
   const hub = isHubKey(apiKey);
-  return new Anthropic({ apiKey, dangerouslyAllowBrowser: true, maxRetries: hub ? 1 : 2, ...(hub ? { baseURL: `${HUB}/api/coach/anthropic` } : {}) });
+  const server = hub ? (await getSettings()).hubServer : '';
+  if (hub && !server) throw new CoachError('Connect your coach server again in Settings.');
+  return new Anthropic({ apiKey, dangerouslyAllowBrowser: true, maxRetries: hub ? 1 : 2, ...(hub ? { baseURL: `${server}/api/coach/anthropic` } : {}) });
 }
 
 function friendlyError(e, apiKey) {
@@ -92,11 +94,11 @@ function friendlyError(e, apiKey) {
   return new CoachError(e?.message || String(e));
 }
 
-// Gray Hub's own messages (daily limit, no access, content filter) are written for the player.
+// The coach server's own messages (daily limit, no access, content filter) are written for the player.
 function hubError(e) {
-  if (e instanceof Anthropic.APIConnectionError) return new CoachError("Couldn't reach Gray Hub. Check your connection and try again.");
+  if (e instanceof Anthropic.APIConnectionError) return new CoachError("Couldn't reach your coach server. Check your connection and try again.");
   const msg = e?.error?.error?.message || e?.message || String(e);
-  if (e?.status === 401) return new CoachError('GrayCoach is no longer connected to Gray Hub. Connect again in Settings.');
+  if (e?.status === 401) return new CoachError('GrayCoach is no longer connected to your coach server. Connect again in Settings.');
   return new CoachError(msg);
 }
 
@@ -164,7 +166,7 @@ export function buildGameReport({ game, graded, playerColor, depth, site, url })
 
 /** Full coach review as structured data. */
 export async function getReview({ apiKey, model, report, notes }) {
-  const client = makeClient(apiKey);
+  const client = await makeClient(apiKey);
   const extra = ownNotes(apiKey, notes);
   let msg;
   try {
@@ -190,7 +192,7 @@ export async function getReview({ apiKey, model, report, notes }) {
  * @param {{role:'user'|'assistant', content:string}[]} history  earlier turns (already include their context)
  */
 export async function askCoach({ apiKey, model, report, review, history, question, positionContext, notes }) {
-  const client = makeClient(apiKey);
+  const client = await makeClient(apiKey);
   const system = [
     {
       type: 'text',
@@ -225,7 +227,7 @@ export async function askCoach({ apiKey, model, report, review, history, questio
 /** Cheap check that the key works (model metadata lookup, no tokens billed). */
 export async function verifyKey(apiKey, model) {
   try {
-      const m = await makeClient(apiKey).models.retrieve(model);
+      const m = await (await makeClient(apiKey)).models.retrieve(model);
     return m.display_name || m.id;
   } catch (e) {
     throw friendlyError(e, apiKey);
